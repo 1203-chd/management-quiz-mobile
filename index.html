@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123c69">
+  <meta name="description" content="管理学选择题离线练习：即时判题、自动收集错题、本地保存进度。">
+  <meta name="color-scheme" content="light">
+  <title>管理学刷题</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data/questions.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-view="practice">
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-row">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M5 4.75h8.25A2.75 2.75 0 0 1 16 7.5v11.75H7.75A2.75 2.75 0 0 1 5 16.5V4.75Z"/>
+                <path d="M16 7.5h1.25A1.75 1.75 0 0 1 19 9.25v10H9.25"/>
+                <path d="m8.4 11.6 1.8 1.8 4.1-4.3"/>
+              </svg>
+            </span>
+            <div>
+              <p class="brand-eyebrow">MANAGEMENT PRACTICE</p>
+              <h1>管理学刷题</h1>
+            </div>
+          </div>
+          <div class="header-stat" id="headerStat" aria-label="已完成题目数">
+            <span class="header-stat-number"><span id="overallDone">0</span><span class="slash">/</span><span id="overallTotal">276</span></span>
+            <span class="header-stat-label">已作答</span>
+          </div>
+        </div>
+
+        <nav class="primary-nav" aria-label="主要功能">
+          <button class="nav-tab is-active" type="button" data-view-target="practice" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16V4.5Z"/><path d="M8.5 19.5A3.5 3.5 0 0 1 12 16h7"/><path d="m9.5 9 1.7 1.7 3.6-3.7"/></svg>
+            <span>练习</span>
+          </button>
+          <button class="nav-tab" type="button" data-view-target="wrong" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h12v15l-6-3.4-6 3.4v-15Z"/><path d="m9.5 9.2 5 4.6M14.5 9.2l-5 4.6"/></svg>
+            <span>错题集</span>
+            <span class="nav-badge" id="wrongCount" hidden>0</span>
+          </button>
+          <button class="nav-tab" type="button" data-view-target="sheet" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8.5 9.5h7M8.5 14.5h7M12 8.5v7"/></svg>
+            <span>答题卡</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="mainContent" tabindex="-1">
+      <div class="fatal-banner" id="fatalBanner" role="alert" hidden>
+        <strong>题库加载失败</strong>
+        <span>请确认 data/questions.js 与本页面位于同一项目目录中。</span>
+      </div>
+
+      <section class="view practice-view" id="practiceView" aria-label="逐题练习">
+        <div class="practice-heading">
+          <div class="meta-row">
+            <span class="type-badge" id="currentTypeBadge">单项选择题</span>
+            <span class="progress-text" id="progressText">第 1 / 276 题</span>
+          </div>
+          <div class="progress-track" id="progressTrack" role="progressbar" aria-label="总体刷题进度" aria-valuemin="1" aria-valuemax="276" aria-valuenow="1">
+            <span class="progress-fill" id="progressFill"></span>
+          </div>
+        </div>
+
+        <article class="question-card" aria-labelledby="questionStem">
+          <div class="question-kicker">
+            <span class="question-index" id="questionIndexLabel">题目 001</span>
+            <span class="kind-hint" id="questionKindHint">单选 · 选择一个最佳答案</span>
+          </div>
+          <h2 class="question-stem" id="questionStem" tabindex="-1"></h2>
+          <div class="exhibit-host" id="exhibitHost"></div>
+          <div class="options-list" id="optionsHost" role="group" aria-label="题目选项"></div>
+          <div class="feedback" id="feedback" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <p class="keyboard-hint">电脑快捷键：数字键 1–5 选择选项，Enter 提交或进入下一题，左右方向键切题。</p>
+      </section>
+
+      <section class="view wrong-view" id="wrongView" aria-labelledby="wrongTitle" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-eyebrow">REVIEW &amp; IMPROVE</p>
+            <h2 id="wrongTitle" tabindex="-1">错题集</h2>
+            <p id="wrongSummary">答错的题会自动收录在这里。</p>
+          </div>
+          <button class="btn btn-danger-ghost btn-compact" id="clearWrongBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M8 10.5v6M12 10.5v6M16 10.5v6M7.3 7l.8 12h7.8l.8-12"/></svg>
+            清空
+          </button>
+        </div>
+
+        <div class="empty-state" id="wrongEmpty">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg viewBox="0 0 120 104" fill="none">
+              <path class="empty-shadow" d="M18 88c12-10 72-12 86 0-10 9-76 10-86 0Z"/>
+              <rect class="empty-paper" x="29" y="15" width="64" height="70" rx="11"/>
+              <path class="empty-line" d="M44 36h34M44 49h24"/>
+              <circle class="empty-check" cx="78" cy="68" r="16"/>
+              <path class="empty-check-mark" d="m70 68 5.4 5.6L86 62.5"/>
+            </svg>
+          </div>
+          <h3>暂时没有错题</h3>
+          <p>提交后答错的题会自动加入这里；同一道题只保留一份。</p>
+          <button class="btn btn-primary" id="goPracticeFromEmpty" type="button">继续练习</button>
+        </div>
+
+        <div class="wrong-list" id="wrongList"></div>
+      </section>
+
+      <section class="view sheet-view" id="sheetView" aria-labelledby="sheetTitle" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-eyebrow">ANSWER SHEET</p>
+            <h2 id="sheetTitle" tabindex="-1">答题卡</h2>
+            <p>点题号可跳转；颜色表示当前作答状态。</p>
+          </div>
+        </div>
+
+        <div class="summary-grid" aria-label="练习统计">
+          <div class="summary-card"><span>已作答</span><strong id="summaryDone">0</strong></div>
+          <div class="summary-card is-success"><span>答对</span><strong id="summaryCorrect">0</strong></div>
+          <div class="summary-card is-danger"><span>答错</span><strong id="summaryWrong">0</strong></div>
+          <div class="summary-card"><span>错题集</span><strong id="summaryWrongBook">0</strong></div>
+        </div>
+
+        <div class="legend" aria-label="答题卡图例">
+          <span><i class="legend-dot is-correct"></i>答对</span>
+          <span><i class="legend-dot is-wrong"></i>答错</span>
+          <span><i class="legend-dot is-draft"></i>已选未交</span>
+          <span><i class="legend-dot is-blank"></i>未作答</span>
+        </div>
+
+        <div class="sheet-group">
+          <div class="sheet-group-heading">
+            <h3>单项选择题</h3>
+            <span>220 题</span>
+          </div>
+          <div class="answer-grid" id="singleGrid" aria-label="单项选择题答题卡"></div>
+        </div>
+
+        <div class="sheet-group">
+          <div class="sheet-group-heading">
+            <h3>多项选择题</h3>
+            <span>56 题</span>
+          </div>
+          <div class="answer-grid" id="multiGrid" aria-label="多项选择题答题卡"></div>
+        </div>
+
+        <div class="sheet-danger-zone">
+          <div>
+            <strong>重新开始</strong>
+            <span>清除全部答题状态与错题集，此操作会二次确认。</span>
+          </div>
+          <button class="btn btn-danger-ghost btn-compact" id="resetAllBtn" type="button">重置记录</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>离线可用</span><span class="footer-dot">·</span><span>进度仅保存在当前浏览器</span>
+    </footer>
+  </div>
+
+  <div class="action-panel" id="actionPanel">
+    <div class="action-panel-inner">
+      <button class="btn btn-primary btn-submit" id="submitBtn" type="button" disabled>请选择答案</button>
+      <div class="nav-button-row">
+        <button class="btn btn-secondary" id="prevBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+          上一题
+        </button>
+        <button class="btn btn-secondary" id="nextBtn" type="button">
+          下一题
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMessage"></span>
+    <button id="toastAction" type="button" hidden>撤销</button>
+  </div>
+
+  <div class="modal-overlay" id="confirmOverlay" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="modal-icon" id="modalIcon" aria-hidden="true">!</div>
+      <h2 id="confirmTitle">确认操作</h2>
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="confirmCancelBtn" type="button">取消</button>
+        <button class="btn btn-danger-solid" id="confirmOkBtn" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
