@@ -21,8 +21,11 @@
     overallDone: byId("overallDone"),
     overallTotal: byId("overallTotal"),
     headerStat: byId("headerStat"),
+    clearAllHeaderBtn: byId("clearAllHeaderBtn"),
     wrongCount: byId("wrongCount"),
     currentTypeBadge: byId("currentTypeBadge"),
+    wrongModeBadge: byId("wrongModeBadge"),
+    exitWrongModeBtn: byId("exitWrongModeBtn"),
     progressText: byId("progressText"),
     progressTrack: byId("progressTrack"),
     progressFill: byId("progressFill"),
@@ -38,6 +41,9 @@
     actionPanel: byId("actionPanel"),
     wrongSummary: byId("wrongSummary"),
     clearWrongBtn: byId("clearWrongBtn"),
+    wrongPracticeBar: byId("wrongPracticeBar"),
+    wrongPracticeHint: byId("wrongPracticeHint"),
+    startWrongPracticeBtn: byId("startWrongPracticeBtn"),
     wrongEmpty: byId("wrongEmpty"),
     wrongList: byId("wrongList"),
     goPracticeFromEmpty: byId("goPracticeFromEmpty"),
@@ -84,6 +90,7 @@
       version: 2,
       currentId: questions[0].id,
       currentView: "practice",
+      practiceMode: "all",
       responses: {},
       wrongBook: [],
     };
@@ -111,6 +118,9 @@
     }
     if (["practice", "wrong", "sheet"].includes(raw.currentView)) {
       clean.currentView = raw.currentView;
+    }
+    if (["all", "wrong"].includes(raw.practiceMode)) {
+      clean.practiceMode = raw.practiceMode;
     }
 
     if (raw.responses && typeof raw.responses === "object") {
@@ -148,6 +158,15 @@
           at: Number.isFinite(Number(saved.at)) ? Number(saved.at) : 0,
         });
       });
+    }
+
+    if (clean.practiceMode === "wrong") {
+      const wrongIds = clean.wrongBook.map((item) => item.id);
+      if (wrongIds.length === 0) {
+        clean.practiceMode = "all";
+      } else if (!wrongIds.includes(clean.currentId)) {
+        clean.currentId = wrongIds[0];
+      }
     }
 
     return clean;
@@ -191,9 +210,27 @@
     return questionMap.get(state.currentId) || questions[0];
   }
 
+  function practiceQueue() {
+    if (state.practiceMode !== "wrong") return questions;
+    const wrongQuestions = state.wrongBook
+      .map((item) => questionMap.get(item.id))
+      .filter(Boolean);
+    return wrongQuestions.length > 0 ? wrongQuestions : questions;
+  }
+
   function currentPosition() {
-    const index = questions.findIndex((question) => question.id === state.currentId);
+    const index = practiceQueue().findIndex((question) => question.id === state.currentId);
     return index >= 0 ? index : 0;
+  }
+
+  function normalizePracticeContext() {
+    if (state.practiceMode !== "wrong") return;
+    const wrongIds = state.wrongBook.map((item) => item.id);
+    if (wrongIds.length === 0) {
+      state.practiceMode = "all";
+      return;
+    }
+    if (!wrongIds.includes(state.currentId)) state.currentId = wrongIds[0];
   }
 
   function formatLetters(letters) {
@@ -306,7 +343,9 @@
         ? "已自动收录到错题集；同一道题不会重复添加，本次错选已更新。"
         : "本题已从错题集移出；再次答错后会重新收录。";
     } else if (isCollected) {
-      note = "回答正确。本题仍保留在错题集中，可在掌握后手动移出。";
+      note = state.practiceMode === "wrong"
+        ? "回答正确。本题仍保留在错题集中，可在错题集中确认掌握后手动移出。"
+        : "回答正确。本题仍保留在错题集中，可在掌握后手动移出。";
     } else {
       note = "已掌握本题，可以继续下一题。";
     }
@@ -314,21 +353,33 @@
   }
 
   function renderPractice() {
+    normalizePracticeContext();
     const question = currentQuestion();
+    const queue = practiceQueue();
     const position = currentPosition();
+    const queueLength = queue.length;
     const response = state.responses[question.id];
     const submitted = Boolean(response && response.submitted);
     const selected = response ? response.selected : [];
     const isMultiple = question.kind === "multiple";
+    const isWrongMode = state.practiceMode === "wrong";
 
     els.currentTypeBadge.textContent = typeLabel(question.kind);
     els.currentTypeBadge.classList.toggle("is-multiple", isMultiple);
-    els.progressText.textContent = `第 ${position + 1} / ${questions.length} 题`;
-    els.progressTrack.setAttribute("aria-valuemax", String(questions.length));
+    els.wrongModeBadge.hidden = !isWrongMode;
+    els.exitWrongModeBtn.hidden = !isWrongMode;
+    els.progressText.textContent = isWrongMode
+      ? `错题 ${position + 1} / ${queueLength}`
+      : `第 ${position + 1} / ${questions.length} 题`;
+    els.progressTrack.setAttribute("aria-label", isWrongMode ? "错题专项练习进度" : "总体刷题进度");
+    els.progressTrack.classList.toggle("is-wrong-mode", isWrongMode);
+    els.progressTrack.setAttribute("aria-valuemax", String(queueLength));
     els.progressTrack.setAttribute("aria-valuenow", String(position + 1));
-    els.progressFill.style.width = `${((position + 1) / questions.length) * 100}%`;
+    els.progressFill.style.width = `${((position + 1) / queueLength) * 100}%`;
 
-    els.questionIndexLabel.textContent = `题目 ${String(position + 1).padStart(3, "0")}`;
+    els.questionIndexLabel.textContent = isWrongMode
+      ? `错题 ${String(position + 1).padStart(2, "0")}`
+      : `题目 ${String(position + 1).padStart(3, "0")}`;
     els.questionKindHint.textContent = isMultiple
       ? "多选 · 选出全部正确选项，少选、多选、错选均判错"
       : "单选 · 选择一个最佳答案";
@@ -397,7 +448,7 @@
     els.submitBtn.textContent = submitted ? "再做一次" : "提交答案";
     els.submitBtn.disabled = !submitted && selected.length === 0;
     els.prevBtn.disabled = position === 0;
-    els.nextBtn.disabled = position === questions.length - 1;
+    els.nextBtn.disabled = position === queueLength - 1;
   }
 
   function revealFeedbackAboveActionPanel() {
@@ -458,8 +509,14 @@
 
     if (!correct) {
       const oldIndex = state.wrongBook.findIndex((item) => item.id === question.id);
-      if (oldIndex >= 0) state.wrongBook.splice(oldIndex, 1);
-      state.wrongBook.unshift({ id: question.id, selected: [...selected], at: now });
+      const updatedEntry = { id: question.id, selected: [...selected], at: now };
+      if (oldIndex >= 0 && state.practiceMode === "wrong") {
+        // Keep the wrong-only queue stable while the user is practising it.
+        state.wrongBook[oldIndex] = updatedEntry;
+      } else {
+        if (oldIndex >= 0) state.wrongBook.splice(oldIndex, 1);
+        state.wrongBook.unshift(updatedEntry);
+      }
     }
 
     persist();
@@ -487,9 +544,10 @@
   }
 
   function goRelative(offset, smooth = true) {
+    const queue = practiceQueue();
     const next = currentPosition() + offset;
-    if (next < 0 || next >= questions.length) return;
-    state.currentId = questions[next].id;
+    if (next < 0 || next >= queue.length) return;
+    state.currentId = queue[next].id;
     persist();
     renderPractice();
     scrollToTop(smooth);
@@ -621,6 +679,16 @@
     els.clearWrongBtn.disabled = count === 0;
     els.wrongEmpty.hidden = count !== 0;
     els.wrongList.hidden = count === 0;
+    els.wrongPracticeBar.hidden = count === 0;
+    const active = state.practiceMode === "wrong" && count > 0;
+    const done = state.wrongBook.filter((item) => {
+      const response = state.responses[item.id];
+      return response && response.submitted;
+    }).length;
+    els.startWrongPracticeBtn.textContent = active ? "继续练习" : "开始练习";
+    els.wrongPracticeHint.textContent = active
+      ? `错题专项进行中：本轮已提交 ${done} / ${count} 题。`
+      : `只练错题集里的 ${count} 道题，可逐题查看答案与解析。`;
 
     const fragment = document.createDocumentFragment();
     state.wrongBook.forEach((entry) => {
@@ -670,13 +738,14 @@
     toastCallback = typeof callback === "function" ? callback : null;
     els.toastAction.hidden = !actionLabel;
     if (actionLabel) els.toastAction.textContent = actionLabel;
-    toastTimer = window.setTimeout(hideToast, actionLabel ? 4600 : 2800);
+    toastTimer = window.setTimeout(hideToast, actionLabel ? 6500 : 2800);
   }
 
   function removeWrongItem(id) {
     const index = state.wrongBook.findIndex((item) => item.id === id);
     if (index < 0) return;
     const [removed] = state.wrongBook.splice(index, 1);
+    normalizePracticeContext();
     persist();
     renderWrongBook();
     showToast("已从错题集移出本题", "撤销", () => {
@@ -690,10 +759,54 @@
 
   function retryQuestion(id) {
     if (!questionMap.has(id)) return;
+    state.practiceMode = "wrong";
     state.currentId = id;
     delete state.responses[id];
     persist();
     switchView("practice");
+  }
+
+  function startWrongPractice() {
+    const wrongIds = state.wrongBook.map((item) => item.id).filter((id) => questionMap.has(id));
+    if (wrongIds.length === 0) return;
+
+    if (state.practiceMode !== "wrong") {
+      // Each new wrong-only session starts with fresh attempts.
+      wrongIds.forEach((id) => delete state.responses[id]);
+      state.practiceMode = "wrong";
+      state.currentId = wrongIds[0];
+    } else if (!wrongIds.includes(state.currentId)) {
+      state.currentId = wrongIds[0];
+    }
+    persist();
+    switchView("practice");
+  }
+
+  function exitWrongPractice() {
+    if (state.practiceMode !== "wrong") return;
+    state.practiceMode = "all";
+    persist();
+    renderPractice();
+    showToast("已退出错题专项练习");
+  }
+
+  function clearAllPracticeData() {
+    const snapshot = JSON.parse(JSON.stringify(state));
+    state = defaultState();
+    persist();
+    renderPractice();
+    renderWrongBook();
+    renderSheet();
+    switchView("practice", { focus: false, scroll: false });
+    showToast("全部做题数据已一键清空", "撤销", () => {
+      state = sanitizeState(snapshot);
+      persist();
+      renderPractice();
+      renderWrongBook();
+      renderSheet();
+      switchView(state.currentView, { focus: false, scroll: false });
+      showToast("已恢复清空前的做题数据");
+    });
   }
 
   function openConfirm(title, message, confirmLabel, callback) {
@@ -741,6 +854,7 @@
       "清空错题",
       () => {
         state.wrongBook = [];
+        state.practiceMode = "all";
         persist();
         renderWrongBook();
         showToast("错题集已清空");
@@ -756,22 +870,10 @@
     if (button.dataset.action === "retry") retryQuestion(id);
   });
 
-  els.resetAllBtn.addEventListener("click", () => {
-    openConfirm(
-      "重置全部记录？",
-      "这会清除所有已选答案、提交结果、答题统计和错题集，且无法恢复。",
-      "确认重置",
-      () => {
-        state = defaultState();
-        state.currentView = "sheet";
-        persist();
-        renderPractice();
-        renderWrongBook();
-        renderSheet();
-        showToast("全部记录已重置");
-      },
-    );
-  });
+  els.clearAllHeaderBtn.addEventListener("click", clearAllPracticeData);
+  els.resetAllBtn.addEventListener("click", clearAllPracticeData);
+  els.exitWrongModeBtn.addEventListener("click", exitWrongPractice);
+  els.startWrongPracticeBtn.addEventListener("click", startWrongPractice);
 
   els.toastAction.addEventListener("click", () => {
     const callback = toastCallback;
