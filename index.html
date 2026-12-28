@@ -32,9 +32,15 @@
               <h1>管理学刷题</h1>
             </div>
           </div>
-          <div class="header-stat" id="headerStat" aria-label="已完成题目数">
-            <span class="header-stat-number"><span id="overallDone">0</span><span class="slash">/</span><span id="overallTotal">276</span></span>
-            <span class="header-stat-label">已作答</span>
+          <div class="header-tools">
+            <div class="header-stat" id="headerStat" aria-label="已完成题目数">
+              <span class="header-stat-number"><span id="overallDone">0</span><span class="slash">/</span><span id="overallTotal">276</span></span>
+              <span class="header-stat-label">已作答</span>
+            </div>
+            <button class="header-clear-btn" id="clearAllHeaderBtn" type="button" aria-label="一键清空全部做题数据" title="一键清空做题数据">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M8 10.5v6M12 10.5v6M16 10.5v6M7.3 7l.8 12h7.8l.8-12"/></svg>
+              <span>清空</span>
+            </button>
           </div>
         </div>
 
@@ -65,8 +71,14 @@
       <section class="view practice-view" id="practiceView" aria-label="逐题练习">
         <div class="practice-heading">
           <div class="meta-row">
-            <span class="type-badge" id="currentTypeBadge">单项选择题</span>
-            <span class="progress-text" id="progressText">第 1 / 276 题</span>
+            <div class="meta-badges">
+              <span class="type-badge" id="currentTypeBadge">单项选择题</span>
+              <span class="mode-badge" id="wrongModeBadge" hidden>错题专项</span>
+            </div>
+            <div class="meta-actions">
+              <button class="exit-mode-btn" id="exitWrongModeBtn" type="button" hidden>退出专项</button>
+              <span class="progress-text" id="progressText">第 1 / 276 题</span>
+            </div>
           </div>
           <div class="progress-track" id="progressTrack" role="progressbar" aria-label="总体刷题进度" aria-valuemin="1" aria-valuemax="276" aria-valuenow="1">
             <span class="progress-fill" id="progressFill"></span>
@@ -98,6 +110,19 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M8 10.5v6M12 10.5v6M16 10.5v6M7.3 7l.8 12h7.8l.8-12"/></svg>
             清空
           </button>
+        </div>
+
+        <div class="wrong-practice-bar" id="wrongPracticeBar" hidden>
+          <div class="wrong-practice-copy">
+            <span class="wrong-practice-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+            </span>
+            <div>
+              <strong>错题专项练习</strong>
+              <span id="wrongPracticeHint">只练习错题集里的题目，可随时查看答案解析。</span>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-compact" id="startWrongPracticeBtn" type="button">开始练习</button>
         </div>
 
         <div class="empty-state" id="wrongEmpty">
@@ -159,10 +184,13 @@
 
         <div class="sheet-danger-zone">
           <div>
-            <strong>重新开始</strong>
-            <span>清除全部答题状态与错题集，此操作会二次确认。</span>
+            <strong>一键清空做题数据</strong>
+            <span>立即清除全部答题状态、错题集和练习进度；清空后可在底部提示中撤销。</span>
           </div>
-          <button class="btn btn-danger-ghost btn-compact" id="resetAllBtn" type="button">重置记录</button>
+          <button class="btn btn-danger-ghost btn-compact" id="resetAllBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M8 10.5v6M12 10.5v6M16 10.5v6M7.3 7l.8 12h7.8l.8-12"/></svg>
+            一键清空
+          </button>
         </div>
       </section>
     </main>
