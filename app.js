@@ -40,6 +40,7 @@
     prevBtn: byId("prevBtn"),
     nextBtn: byId("nextBtn"),
     actionPanel: byId("actionPanel"),
+    actionPanelInner: document.querySelector(".action-panel-inner"),
     wrongSummary: byId("wrongSummary"),
     clearWrongBtn: byId("clearWrongBtn"),
     wrongPracticeBar: byId("wrongPracticeBar"),
@@ -140,7 +141,7 @@
             correct: isExactAnswer(question, selected),
             at: Number.isFinite(Number(saved.at)) ? Number(saved.at) : 0,
           };
-        } else {
+        } else if (question.kind === "multiple") {
           clean.responses[id] = { selected, submitted: false };
         }
       });
@@ -413,7 +414,7 @@
       : `题目 ${String(position + 1).padStart(3, "0")}`;
     els.questionKindHint.textContent = isMultiple
       ? "多选 · 选出全部正确选项，少选、多选、错选均判错"
-      : "单选 · 选择一个最佳答案";
+      : "单选 · 点击选项立即判题";
     els.questionStem.textContent = question.stem;
     els.optionsHost.setAttribute("aria-label", `${typeLabel(question.kind)}选项`);
     renderExhibit(els.exhibitHost, question);
@@ -478,10 +479,15 @@
 
     const isAutoAdvancing = submitted && response.correct &&
       autoAdvancePendingId === question.id && position < queueLength - 1;
-    els.submitBtn.textContent = isAutoAdvancing
-      ? "即将进入下一题…"
-      : submitted ? "再做一次" : "提交答案";
-    els.submitBtn.disabled = isAutoAdvancing || (!submitted && selected.length === 0);
+    const hideSubmit = question.kind === "single" && (!submitted || isAutoAdvancing);
+    els.submitBtn.hidden = hideSubmit;
+    els.actionPanelInner.classList.toggle("is-nav-only", hideSubmit);
+    if (!hideSubmit) {
+      els.submitBtn.textContent = isAutoAdvancing
+        ? "即将进入下一题…"
+        : submitted ? "再做一次" : "提交答案";
+      els.submitBtn.disabled = isAutoAdvancing || (!submitted && selected.length === 0);
+    }
     els.prevBtn.disabled = position === 0;
     els.nextBtn.disabled = position === queueLength - 1;
   }
@@ -511,10 +517,13 @@
     if (existing && existing.submitted) return;
     if (!question.options.some((option) => option.letter === letter)) return;
 
-    let selected = existing ? [...existing.selected] : [];
     if (question.kind === "single") {
-      selected = [letter];
-    } else if (selected.includes(letter)) {
+      commitSubmission(question, [letter]);
+      return;
+    }
+
+    let selected = existing ? [...existing.selected] : [];
+    if (selected.includes(letter)) {
       selected = selected.filter((item) => item !== letter);
     } else {
       selected.push(letter);
@@ -533,14 +542,10 @@
     if (refocused) refocused.focus({ preventScroll: true });
   }
 
-  function submitCurrent() {
-    if (state.currentView !== "practice") return;
+  function commitSubmission(question, chosen) {
     cancelAutoAdvance();
-    const question = currentQuestion();
-    const response = state.responses[question.id];
-    if (!response || response.submitted || response.selected.length === 0) return;
-
-    const selected = normalizeSelection(question, response.selected);
+    const selected = normalizeSelection(question, chosen);
+    if (selected.length === 0) return;
     const correct = isExactAnswer(question, selected);
     const now = Date.now();
     state.responses[question.id] = { selected, submitted: true, correct, at: now };
@@ -567,6 +572,14 @@
     revealFeedbackAboveActionPanel();
     const nextFocus = els.nextBtn.disabled ? els.submitBtn : els.nextBtn;
     nextFocus.focus({ preventScroll: true });
+  }
+
+  function submitCurrent() {
+    if (state.currentView !== "practice") return;
+    const question = currentQuestion();
+    const response = state.responses[question.id];
+    if (!response || response.submitted || response.selected.length === 0) return;
+    commitSubmission(question, response.selected);
   }
 
   function retryCurrent() {
