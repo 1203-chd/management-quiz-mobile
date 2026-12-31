@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "mgmt-practice:v2";
+  const AUTO_ADVANCE_DELAY = 1000;
   const rawQuestions = window.MANAGEMENT_QUESTIONS;
 
   const byId = (id) => document.getElementById(id);
@@ -84,6 +85,8 @@
   let toastCallback = null;
   let pendingConfirm = null;
   let focusBeforeModal = null;
+  let autoAdvanceTimer = null;
+  let autoAdvancePendingId = null;
 
   function defaultState() {
     return {
@@ -250,6 +253,23 @@
     }
   }
 
+  function cancelAutoAdvance() {
+    if (autoAdvanceTimer) window.clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = null;
+    autoAdvancePendingId = null;
+  }
+
+  function scheduleAutoAdvance(questionId) {
+    cancelAutoAdvance();
+    autoAdvancePendingId = questionId;
+    autoAdvanceTimer = window.setTimeout(() => {
+      autoAdvanceTimer = null;
+      autoAdvancePendingId = null;
+      if (state.currentView !== "practice" || state.currentId !== questionId) return;
+      goRelative(1);
+    }, AUTO_ADVANCE_DELAY);
+  }
+
   function updateHeaderStats() {
     const completed = Object.values(state.responses).filter((response) => response.submitted).length;
     els.overallDone.textContent = String(completed);
@@ -337,11 +357,22 @@
     feedback.appendChild(lines);
 
     const isCollected = state.wrongBook.some((item) => item.id === question.id);
+    const currentQueue = practiceQueue();
+    const isLast = currentPosition() >= currentQueue.length - 1;
+    const isAdvancing = autoAdvancePendingId === question.id && !isLast;
     let note = "";
     if (!response.correct) {
       note = isCollected
         ? "已自动收录到错题集；同一道题不会重复添加，本次错选已更新。"
         : "本题已从错题集移出；再次答错后会重新收录。";
+    } else if (isAdvancing) {
+      note = state.practiceMode === "wrong"
+        ? "回答正确，即将自动进入下一道错题…"
+        : "回答正确，即将自动进入下一题…";
+    } else if (isLast) {
+      note = state.practiceMode === "wrong"
+        ? "回答正确，已完成本轮最后一道错题。"
+        : "回答正确，已完成最后一题，可在答题卡查看统计。";
     } else if (isCollected) {
       note = state.practiceMode === "wrong"
         ? "回答正确。本题仍保留在错题集中，可在错题集中确认掌握后手动移出。"
@@ -445,8 +476,12 @@
       els.feedback.className = "feedback";
     }
 
-    els.submitBtn.textContent = submitted ? "再做一次" : "提交答案";
-    els.submitBtn.disabled = !submitted && selected.length === 0;
+    const isAutoAdvancing = submitted && response.correct &&
+      autoAdvancePendingId === question.id && position < queueLength - 1;
+    els.submitBtn.textContent = isAutoAdvancing
+      ? "即将进入下一题…"
+      : submitted ? "再做一次" : "提交答案";
+    els.submitBtn.disabled = isAutoAdvancing || (!submitted && selected.length === 0);
     els.prevBtn.disabled = position === 0;
     els.nextBtn.disabled = position === queueLength - 1;
   }
@@ -469,6 +504,8 @@
 
   function chooseOption(letter) {
     if (state.currentView !== "practice") return;
+    hideToast();
+    cancelAutoAdvance();
     const question = currentQuestion();
     const existing = state.responses[question.id];
     if (existing && existing.submitted) return;
@@ -498,6 +535,7 @@
 
   function submitCurrent() {
     if (state.currentView !== "practice") return;
+    cancelAutoAdvance();
     const question = currentQuestion();
     const response = state.responses[question.id];
     if (!response || response.submitted || response.selected.length === 0) return;
@@ -520,6 +558,11 @@
     }
 
     persist();
+    if (correct) {
+      const queue = practiceQueue();
+      const position = queue.findIndex((item) => item.id === question.id);
+      if (position >= 0 && position < queue.length - 1) scheduleAutoAdvance(question.id);
+    }
     renderPractice();
     revealFeedbackAboveActionPanel();
     const nextFocus = els.nextBtn.disabled ? els.submitBtn : els.nextBtn;
@@ -527,6 +570,7 @@
   }
 
   function retryCurrent() {
+    cancelAutoAdvance();
     const question = currentQuestion();
     delete state.responses[question.id];
     persist();
@@ -544,6 +588,7 @@
   }
 
   function goRelative(offset, smooth = true) {
+    cancelAutoAdvance();
     const queue = practiceQueue();
     const next = currentPosition() + offset;
     if (next < 0 || next >= queue.length) return;
@@ -699,6 +744,7 @@
 
   function switchView(view, options = {}) {
     if (!["practice", "wrong", "sheet"].includes(view)) return;
+    cancelAutoAdvance();
     state.currentView = view;
     persist();
     els.practiceView.hidden = view !== "practice";
@@ -784,6 +830,7 @@
 
   function exitWrongPractice() {
     if (state.practiceMode !== "wrong") return;
+    cancelAutoAdvance();
     state.practiceMode = "all";
     persist();
     renderPractice();
@@ -791,6 +838,7 @@
   }
 
   function clearAllPracticeData() {
+    cancelAutoAdvance();
     const snapshot = JSON.parse(JSON.stringify(state));
     state = defaultState();
     persist();
@@ -947,6 +995,7 @@
   // A page restored from the back-forward cache should mirror the latest storage.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
+    cancelAutoAdvance();
     state = loadState();
     updateHeaderStats();
     switchView(state.currentView, { focus: false, scroll: false });
