@@ -54,10 +54,6 @@
             <span>错题集</span>
             <span class="nav-badge" id="wrongCount" hidden>0</span>
           </button>
-          <button class="nav-tab" type="button" data-view-target="sheet" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8.5 9.5h7M8.5 14.5h7M12 8.5v7"/></svg>
-            <span>答题卡</span>
-          </button>
         </nav>
       </div>
     </header>
@@ -76,6 +72,10 @@
               <span class="mode-badge" id="wrongModeBadge" hidden>错题专项</span>
             </div>
             <div class="meta-actions">
+              <button class="sheet-jump-btn" id="jumpToSheetBtn" type="button" aria-label="查看本页答题卡">
+                答题卡
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5"/></svg>
+              </button>
               <button class="exit-mode-btn" id="exitWrongModeBtn" type="button" hidden>退出专项</button>
               <span class="progress-text" id="progressText">第 1 / 276 题</span>
             </div>
@@ -145,7 +145,7 @@
         <div class="wrong-list" id="wrongList"></div>
       </section>
 
-      <section class="view sheet-view" id="sheetView" aria-labelledby="sheetTitle" hidden>
+      <section class="view answer-sheet-panel" id="sheetView" aria-labelledby="sheetTitle">
         <div class="section-heading">
           <div>
             <p class="section-eyebrow">ANSWER SHEET</p>
