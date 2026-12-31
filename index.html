@@ -86,17 +86,19 @@
         </div>
 
         <article class="question-card" aria-labelledby="questionStem">
-          <div class="question-kicker">
-            <span class="question-index" id="questionIndexLabel">题目 001</span>
-            <span class="kind-hint" id="questionKindHint">单选 · 选择一个最佳答案</span>
+          <div class="question-intro">
+            <div class="question-kicker">
+              <span class="question-index" id="questionIndexLabel">题目 001</span>
+              <span class="kind-hint" id="questionKindHint">单选 · 点击选项立即判题</span>
+            </div>
+            <h2 class="question-stem" id="questionStem" tabindex="-1"></h2>
           </div>
-          <h2 class="question-stem" id="questionStem" tabindex="-1"></h2>
           <div class="exhibit-host" id="exhibitHost"></div>
           <div class="options-list" id="optionsHost" role="group" aria-label="题目选项"></div>
           <div class="feedback" id="feedback" role="status" aria-live="polite" hidden></div>
         </article>
 
-        <p class="keyboard-hint">电脑快捷键：数字键 1–5 选择选项，Enter 提交或进入下一题，左右方向键切题。</p>
+        <p class="keyboard-hint">电脑快捷键：数字键 1–5 选择选项；单选题立即判题，多选题按 Enter 提交；左右方向键切题。</p>
       </section>
 
       <section class="view wrong-view" id="wrongView" aria-labelledby="wrongTitle" hidden>
