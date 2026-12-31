@@ -27,6 +27,7 @@
     currentTypeBadge: byId("currentTypeBadge"),
     wrongModeBadge: byId("wrongModeBadge"),
     exitWrongModeBtn: byId("exitWrongModeBtn"),
+    jumpToSheetBtn: byId("jumpToSheetBtn"),
     progressText: byId("progressText"),
     progressTrack: byId("progressTrack"),
     progressFill: byId("progressFill"),
@@ -120,8 +121,10 @@
     if (typeof raw.currentId === "string" && questionMap.has(raw.currentId)) {
       clean.currentId = raw.currentId;
     }
-    if (["practice", "wrong", "sheet"].includes(raw.currentView)) {
-      clean.currentView = raw.currentView;
+    if (raw.currentView === "wrong") {
+      clean.currentView = "wrong";
+    } else if (["practice", "sheet"].includes(raw.currentView)) {
+      clean.currentView = "practice";
     }
     if (["all", "wrong"].includes(raw.practiceMode)) {
       clean.practiceMode = raw.practiceMode;
@@ -490,6 +493,7 @@
     }
     els.prevBtn.disabled = position === 0;
     els.nextBtn.disabled = position === queueLength - 1;
+    renderSheet();
   }
 
   function revealFeedbackAboveActionPanel() {
@@ -756,13 +760,14 @@
   }
 
   function switchView(view, options = {}) {
-    if (!["practice", "wrong", "sheet"].includes(view)) return;
+    if (view === "sheet") view = "practice";
+    if (!["practice", "wrong"].includes(view)) return;
     cancelAutoAdvance();
     state.currentView = view;
     persist();
     els.practiceView.hidden = view !== "practice";
     els.wrongView.hidden = view !== "wrong";
-    els.sheetView.hidden = view !== "sheet";
+    els.sheetView.hidden = view !== "practice";
     document.body.dataset.view = view;
     els.navTabs.forEach((tab) => {
       const active = tab.dataset.viewTarget === view;
@@ -772,13 +777,12 @@
 
     if (view === "practice") renderPractice();
     if (view === "wrong") renderWrongBook();
-    if (view === "sheet") renderSheet();
 
     if (options.scroll !== false) scrollToTop(Boolean(options.smooth));
     if (options.focus !== false) {
       const target = view === "practice"
         ? els.questionStem
-        : view === "wrong" ? els.wrongTitle : els.sheetTitle;
+        : els.wrongTitle;
       target.focus({ preventScroll: true });
     }
   }
@@ -905,6 +909,15 @@
   els.submitBtn.addEventListener("click", handleSubmitButton);
   els.prevBtn.addEventListener("click", () => goRelative(-1));
   els.nextBtn.addEventListener("click", () => goRelative(1));
+  els.jumpToSheetBtn.addEventListener("click", () => {
+    const behavior = reduceMotion.matches ? "auto" : "smooth";
+    els.sheetTitle.focus({ preventScroll: true });
+    if (window.matchMedia("(min-width: 900px)").matches) {
+      els.sheetView.scrollTo({ top: 0, behavior });
+    } else {
+      els.sheetView.scrollIntoView({ behavior, block: "start" });
+    }
+  });
 
   els.clearWrongBtn.addEventListener("click", () => {
     const count = state.wrongBook.length;
